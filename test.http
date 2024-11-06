@@ -1,0 +1,19 @@
+### Test get audit log
+GET http://localhost:4004/odata/v4/delegate/delegateDetails
+
+### Test get substitution list
+GET http://localhost:4004/odata/v4/delegate/delegateRuleDetailsList
+
+### Direct test of BPA API (Task list) 
+GET http://SapProcessAutomationServiceUserAccess.dest/public/workflow/odata/v1/tcm/TaskCollection
+Content-Type: application/json
+Accept: application/json
+
+### Direct test of BPA API (Substitution list) 
+GET http://SapProcessAutomationServiceUserAccess.dest/public/workflow/odata/v1/tcm/SubstitutionRuleCollection
+Content-Type: application/json
+Accept: application/json
+
+### Reload destinations
+GET http://localhost:8887/reload
+ 

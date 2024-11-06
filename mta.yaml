@@ -1,0 +1,187 @@
+_schema-version: 3.3.0
+ID: delegate
+description: A simple CAP project.
+version: 1.0.0
+
+#-- MODULES -----------------------------------------------
+modules:
+#----------------------------------------------------------
+- name: delegate-srv
+#----------------------------------------------------------
+  type: nodejs
+  path: gen/srv
+  requires:
+    - name: delegate-db
+    - name: delegate-destination
+    - name: delegate-logging
+    - name: uaa_delegate
+  provides:
+    - name: srv-api
+      properties:
+        srv-url: ${default-url}
+  parameters:
+    buildpack: nodejs_buildpack
+    readiness-health-check-http-endpoint: /health
+    readiness-health-check-type: http
+  build-parameters:
+    builder: npm
+
+#----------------------------------------------------------
+- name: delegate-db-deployer
+#----------------------------------------------------------
+  type: hdb
+  path: gen/db
+  requires:
+  - name: delegate-db
+  parameters:
+    buildpack: nodejs_buildpack
+
+#----------------------------------------------------------
+- name: delegate-destination-content
+#----------------------------------------------------------
+  type: com.sap.application.content
+  requires:
+  - name: delegate-destination
+    parameters:
+      content-target: true
+  - name: delegate_html_repo_host
+    parameters:
+      service-key:
+        name: delegate_html_repo_host-key
+  - name: uaa_delegate
+    parameters:
+      service-key:
+        name: uaa_delegate-key
+  parameters:
+    content:
+      instance:
+        destinations:
+        - Name: delegate_update_delegate_html_repo_host
+          ServiceInstanceName: delegate-html5-app-host-service
+          ServiceKeyName: delegate_html_repo_host-key
+          sap.cloud.service: delegate_update
+        - Authentication: OAuth2UserTokenExchange
+          Name: delegate_update_uaa_delegate
+          ServiceInstanceName: delegate-xsuaa-service
+          ServiceKeyName: uaa_delegate-key
+          sap.cloud.service: delegate_update
+        existing_destinations_policy: ignore
+  build-parameters:
+    no-source: true
+
+#----------------------------------------------------------
+- name: delegate-app-content
+#----------------------------------------------------------
+  type: com.sap.application.content
+  path: .
+  requires:
+  - name: delegate_html_repo_host
+    parameters:
+      content-target: true
+  build-parameters:
+    build-result: resources
+    requires:
+    - artifacts:
+      - delegate.zip
+      name: delegate
+      target-path: resources/
+
+#----------------------------------------------------------
+- name: delegate
+#----------------------------------------------------------
+  type: html5
+  path: app/delegate
+  build-parameters:
+    build-result: dist
+    builder: custom
+    commands:
+    - npm install
+    - npm run build:cf
+    supported-platforms: []
+
+#-- RESOURCES ---------------------------------------------
+resources:
+#----------------------------------------------------------
+- name: delegate-db
+#----------------------------------------------------------
+  type: com.sap.xs.hdi-container
+  parameters:
+    service: hana
+    service-plan: hdi-shared
+
+#----------------------------------------------------------
+- name: delegate-destination
+#----------------------------------------------------------
+  type: org.cloudfoundry.managed-service
+  parameters:
+    config:
+      HTML5Runtime_enabled: true
+      init_data:
+        instance:
+          destinations:
+          - Authentication: NoAuthentication
+            Name: ui5
+            ProxyType: Internet
+            Type: HTTP
+            URL: https://ui5.sap.com
+          - Authentication: NoAuthentication
+            HTML5.DynamicDestination: true
+            HTML5.ForwardAuthToken: true
+            Name: delegate-srv-api
+            ProxyType: Internet
+            Type: HTTP
+            URL: ~{srv-api/srv-url}
+          existing_destinations_policy: update
+      version: 1.0.0
+    service: destination
+    service-keys:
+        - name: delegate-dest-key
+    service-name: delegate-dest
+    service-plan: lite
+  requires:
+    - name: srv-api
+
+#----------------------------------------------------------
+- name: delegate_html_repo_host
+#----------------------------------------------------------
+  type: org.cloudfoundry.managed-service
+  parameters:
+    service: html5-apps-repo
+    service-name: delegate-html5-app-host-service
+    service-plan: app-host
+
+#----------------------------------------------------------
+- name: uaa_delegate
+#----------------------------------------------------------
+  type: org.cloudfoundry.managed-service
+  parameters:
+    config:
+      tenant-mode: dedicated
+      xsappname: delegate-${org}-${space}
+    path: ./xs-security.json
+    service: xsuaa
+    service-name: delegate-xsuaa-service
+    service-plan: application
+
+#----------------------------------------------------------
+- name: delegate-logging
+#----------------------------------------------------------
+  type: org.cloudfoundry.managed-service
+  parameters:
+    service: application-logs
+    service-plan: lite
+
+#-- PARAMETERS --------------------------------------------
+parameters:
+#----------------------------------------------------------
+  deploy_mode: html5-repo
+  enable-parallel-deployments: true
+
+#-- BUILD PARAMETERS --------------------------------------
+build-parameters:
+#----------------------------------------------------------
+  before-all:
+  - builder: custom
+    commands:
+    - npm ci
+    - npx cds build --production

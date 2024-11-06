@@ -1,0 +1,71 @@
+{
+  "name": "delegate",
+  "version": "1.0.0",
+  "description": "A simple CAP project.",
+  "repository": "<Add your repository here>",
+  "license": "UNLICENSED",
+  "private": true,
+  "dependencies": {
+    "@sap-cloud-sdk/http-client": "^3.14.0",
+    "@sap-cloud-sdk/resilience": "^3.14.0",
+    "@sap/cds": "^8",
+    "@sap/cds-hana": "^2",
+    "express": "^4",
+    "moment": "^2.30.1",
+    "@cap-js/hana": "^1",
+    "@sap/xssec": "^4"
+  },
+  "devDependencies": {
+    "@cap-js/cds-types": "^0.6",
+    "@cap-js/sqlite": "^1",
+    "@sap/cds-dk": "^8",
+    "@sap/ux-specification": "^1.124.0",
+    "cfenv": "^1.2.4",
+    "rimraf": "^5.0.5"
+  },
+  "scripts": {
+    "start": "cds-serve",
+    "watch-delegate": "cds watch --open delegate/webapp/index.html?sap-ui-xx-viewCache=false",
+    "undeploy": "cf undeploy delegate --delete-services --delete-service-keys --delete-service-brokers",
+    "build": "rimraf resources mta_archives && mbt build --mtar archive",
+    "deploy": "cf deploy mta_archives/archive.mtar --retries 1"
+  },
+  "cds": {
+    "sql": {
+      "native_hana_associations": false
+    },
+    "requires": {
+      "auth": "xsuaa",
+      "BPA_API_Services_UserAccess": {
+        "kind": "odata",
+        "credentials": {
+          "destination": "SapProcessAutomationServiceUserAccess",
+          "forwardAuthToken": true
+        }
+      },
+      "BPA_API_Services": {
+        "kind": "rest",
+        "credentials": {
+          "destination": "sap_process_automation_service"
+        }
+      },
+      "CPI_API_Services": {
+        "kind": "rest",
+        "credentials": {
+          "destination": "CPI"
+        }
+      },
+      "[production]": {
+        "db": "hana",
+        "auth": "xsuaa"
+      },
+      "log": {
+        "format": "plain"
+      },
+      "application-logging": true
+    },
+    "cdsc": {
+      "defaultStringLength": 255
+    }
+  }
+}

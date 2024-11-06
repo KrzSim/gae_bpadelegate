@@ -1,0 +1,1 @@
+using delegateService as service from '../../srv/delegate_srv';
