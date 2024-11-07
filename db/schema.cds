@@ -23,4 +23,6 @@ entity delegateDetailsDB {
     isEnabled                : Boolean;
     dateFrom                 : DateTime;
     dateTo                   : DateTime;
+    deleted                  : Boolean;
+    deletedAt                : Timestamp;
 }

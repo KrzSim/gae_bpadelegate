@@ -6,4 +6,6 @@ service delegateService {
   //@cds.odata.binding: 'delegateService'
   action updateDelegateRuleDetails (delegateUserId: String, delegateType: String, delegateDateFrom: String, delegateDateTo: String);
 
+  //@cds.odata.binding: 'delegateService'
+  action deleteDelegateRuleDetails (SubstitutionRuleID: String);
 }

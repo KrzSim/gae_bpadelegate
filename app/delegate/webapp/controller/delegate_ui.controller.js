@@ -148,12 +148,13 @@ function (Controller, Dialog, Button, Label, mobileLibrary, MessageToast, Text, 
                     ],
                     beginButton: new Button({
                         type: ButtonType.Emphasized,
-                        text: "Add delegate",
+                        text: "Add new delegate",
                         press: async function (oEvent) {
-                            console.log('Button press - Started');
+                            console.log('Button press - Add new delegate - Started');
 
                             // Access the OData model
                             let oModel = oController.getView().getModel();
+                            let oTable = oController.byId("_IDGenTable2");
 
                             // Fetch the values of the input controls
                             let sDelegateInitials = sap.ui.getCore().byId("delegateInitials").getValue();
@@ -176,6 +177,14 @@ function (Controller, Dialog, Button, Label, mobileLibrary, MessageToast, Text, 
                                 dDelegateDateFrom.setHours(0, 0, 0, 0); 
                                 dDelegateDateTo = parseDate(aDateRange[1]);
                                 dDelegateDateTo.setHours(23, 59, 59, 999);
+                                
+                                // Check if dDelegateDateFrom is before today's date
+                                var dDateToday = new Date();
+                                dDateToday.setHours(0, 0, 0, 0);
+                                if (dDelegateDateFrom < dDateToday) {
+                                    dDelegateDateFrom = dDateToday;
+                                }
+
                             } else {
                                 dDelegateDateFrom = new Date(); 
                                 dDelegateDateFrom.setHours(0, 0, 0, 0); 
@@ -219,14 +228,13 @@ function (Controller, Dialog, Button, Label, mobileLibrary, MessageToast, Text, 
                                     });
                 
                                     console.log("Update Delegate tables - Execute action - Success - ", oResponseDelegateUpdate);
+                                    console.log("Update Delegate tables - Finalized");
+                                    this.oConfirmDialog.close();
+                                    MessageToast.show("Delegate was successfully added.");
                                                     
                                 } catch (oErrorDelegateUpdate) {
                                     console.error("Update Delegate tables - Error", oErrorDelegateUpdate);
                                 }
-
-                                console.log("Update Delegate tables - Finalized");
-                                this.oConfirmDialog.close();
-                                MessageToast.show("Delegate was successfully added.");
                             
                             } catch (error) {
                                 console.log("Update Delegate tables - Error:", error);
@@ -235,6 +243,9 @@ function (Controller, Dialog, Button, Label, mobileLibrary, MessageToast, Text, 
                             //-------------------------------------------
                             // Update Delegate tables - END
                             //-------------------------------------------   
+
+                            oTable.getBinding("rows").refresh(); 
+                            
                         }.bind(this)
 
                     }),
