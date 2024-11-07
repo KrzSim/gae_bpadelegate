@@ -25,7 +25,7 @@ function (Controller, Dialog, Button, Label, mobileLibrary, MessageToast, Text, 
             console.log('onInit initialized');
 
             var oViewModel = new JSONModel({
-                isButtonRemoveEnabled: false,
+                isButtonDeleteEnabled: false,
                 isDateRangeVisible: false
             });
             this.getView().setModel(oViewModel, "ui");
@@ -40,7 +40,102 @@ function (Controller, Dialog, Button, Label, mobileLibrary, MessageToast, Text, 
             var bEnabled = iSelectedCount > 0;
     
             // Update the view model property
-            this.getView().getModel("ui").setProperty("/isButtonRemoveEnabled", bEnabled);
+            this.getView().getModel("ui").setProperty("/isButtonDeleteEnabled", bEnabled);
+        },
+
+        onSubmitDeleteDelegate: function (oEvent) {
+            console.log('onSubmitDeleteDelegate initialized');
+            if (!this.oConfirmDialog) {
+                var oController = this;
+                this.oConfirmDialog = new Dialog({
+                    type: DialogType.Message,
+                    title: "Confirm deletion",
+                    contentWidth : "30%",
+                    content: [
+                        new Text({ text: "Please confirm deletion of selected delegate(s)." })
+                    ],
+                    beginButton: new Button({
+                        type: ButtonType.Emphasized,
+                        text: "Delete delegate",
+                        press: async function (oEvent) {
+                            console.log('Button press - Delete delegate - Started');
+
+                            // Get the table and selected indices
+                            let oTable = oController.byId("_IDGenTable2");
+                            let aSelectedIndices = oTable.getSelectedIndices();
+
+                            // Access the OData model
+                            let oModel = oController.getView().getModel();
+
+                            for (var i = 0; i < aSelectedIndices.length; i++) {
+                                let iIndex = aSelectedIndices[i];
+                                let oContext = oTable.getContextByIndex(iIndex);
+                                let sSubstitutionRuleID = null;
+                                sSubstitutionRuleID = oContext.getProperty("SubstitutionRuleID");
+
+                                //-----------------------------------------------------
+                                // Update Delegate tables by deletion rule - START
+                                //-----------------------------------------------------
+                                try {
+                                    console.log("Update delegate tables by deleting rule - Initialize");
+
+                                    //Define the service URL
+                                    let sUrlDelegateDelete = oModel.sServiceUrl + "deleteDelegateRuleDetails";
+                                    let oPayloadDelegateDelete = null;
+                                    oPayloadDelegateDelete = {
+                                        substitutionRuleID: sSubstitutionRuleID,
+                                    };
+
+                                    try {
+                                        // Execute the action using fetch
+                                        console.log("Update delegate tables by deleting rule - Execute action - ", oPayloadDelegateDelete);
+                                        let oResponseDelegateDelete = await fetch(sUrlDelegateDelete, {
+                                            method: "POST",
+                                            headers: {
+                                                "Content-Type": "application/json",
+                                                "Accept": "application/json"
+                                            },
+                                            body: JSON.stringify(oPayloadDelegateDelete)
+                                        });
+                    
+                                        console.log("Update delegate tables by deleting rule - Execute action - Success - ", oResponseDelegateDelete);
+                                        console.log("Update delegate tables by deleting rule - Finalized");
+                                        this.oConfirmDialog.close();
+                                        MessageToast.show("Delegate was successfully deleted.");
+                                                        
+                                    } catch (oErrorDelegateDelete) {
+                                        console.error("Update Delegate tables - Error", oErrorDelegateDelete);
+                                    }
+                                
+                                } catch (error) {
+                                    console.log("Update Delegate tables - Error:", error);
+                                    MessageToast.show("Failed to add delegate.");
+                                }
+                                //-----------------------------------------------------
+                                // Update Delegate tables by deletion rule - END
+                                //-----------------------------------------------------
+                            }
+                            
+                            oTable.getBinding("rows").refresh(); 
+
+                        }.bind(this)
+
+                    }),
+
+                    endButton: new Button({
+                        text: "Cancel",
+                        press: function () {
+                            this.oConfirmDialog.close();
+                        }.bind(this)
+                    })
+                });
+
+                // Set the model for the dialog content
+                this.oConfirmDialog.setModel(this.getView().getModel("ui"), "ui");
+            }
+        
+            this.oConfirmDialog.open();
+            console.log('onSubmitDeleteDelegate finalized');
         },
 
         onSubmitAddDelegate: function (oEvent) {
@@ -199,9 +294,9 @@ function (Controller, Dialog, Button, Label, mobileLibrary, MessageToast, Text, 
                             console.log("Button press - dDelegateDateFrom ", sDelegateDateFromISO);
                             console.log("Button press - dDelegateDateTo ", sDelegateDateToISO);
 
-                            //-------------------------------------------
+                            //-----------------------------------------------------
                             // Update Delegate tables - START
-                            //-------------------------------------------
+                            //-----------------------------------------------------
                             try {
                                 console.log("Update Delegate tables - Initialize");
 
@@ -240,9 +335,9 @@ function (Controller, Dialog, Button, Label, mobileLibrary, MessageToast, Text, 
                                 console.log("Update Delegate tables - Error:", error);
                                 MessageToast.show("Failed to add delegate.");
                             }
-                            //-------------------------------------------
+                            //-----------------------------------------------------
                             // Update Delegate tables - END
-                            //-------------------------------------------   
+                            //-----------------------------------------------------   
 
                             oTable.getBinding("rows").refresh(); 
                             

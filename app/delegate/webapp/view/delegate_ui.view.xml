@@ -36,13 +36,13 @@
 											press="onSubmitAddDelegate"
 											ariaHasPopup="Dialog"/>
 										<m:ToolbarSpacer id="_IDGenToolbarSpacer2"/>
-										<m:Button id="_IDGenButtonRemove"
+										<m:Button id="_IDGenButtonDelete"
 											icon="sap-icon://delete"
-											tooltip="Remove delegate"
-											text="Remove delegate"
-											press="onSubmitRemoveDelegate"
+											tooltip="Delete delegate"
+											text="Delete delegate"
+											press="onSubmitDeleteDelegate"
 											ariaHasPopup="Dialog"
-											enabled="{ui>/isButtonRemoveEnabled}"/>
+											enabled="{ui>/isButtonDeleteEnabled}"/>
 									</m:OverflowToolbar>
 								</m:FlexBox>
 							</extension>

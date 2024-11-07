@@ -254,10 +254,11 @@ module.exports = cds.service.impl(async function() {
 
     this.on('deleteDelegateRuleDetails', async (req) => {
         //Service to remove delegate details on SAP BTP inbox via the standard API
-        console.log('SRV - deleteDelegateRuleDetails - Initialized');
+        let sSubstitutionRuleID = req.data.substitutionRuleID;
+        console.log('SRV - deleteDelegateRuleDetails - Initialized', sSubstitutionRuleID);
         
         try {
-            deleteDelegateRuleDetailsConst(req.SubstitutionRuleID, bpa_api_ua);
+            deleteDelegateRuleDetailsConst(sSubstitutionRuleID, bpa_api_ua);
             console.log('SRV - deleteDelegateRuleDetailsConst - Successful');
             console.log('SRV - deleteDelegateRuleDetails - Finalized');
             return true;
