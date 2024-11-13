@@ -16,6 +16,8 @@ function convertToODataDate(dateString) {
 }
 
 
+// Const function to update the BPA substitution rule details 
+//  - BPA substitution rules are equivalent to the Novo Nordisk Delegate 
 const updateDelegateRuleDetailsConst = async (req, bpa_api_ua) => {
     console.log('SRV - updateDelegateRuleDetailsConst - Initialized');
     
@@ -53,10 +55,8 @@ const updateDelegateRuleDetailsConst = async (req, bpa_api_ua) => {
         });
 
         let oDetailsResponseCreateData = await oDetailsResponseCreate;
-
         let sSubstitutionRuleID = oDetailsResponseCreateData.SubstitutionRuleID;
-        console.log('SRV - updateDelegateRuleDetailsConst - Successful - Response - ', JSON.stringify(oDetailsResponseCreateData));
-        console.log('SRV - updateDelegateRuleDetailsConst - Successful - Response - ', sSubstitutionRuleID);
+        console.log('SRV - updateDelegateRuleDetailsConst - Successful');
 
         if(sSubstitutionRuleID) {
             try {
@@ -75,7 +75,7 @@ const updateDelegateRuleDetailsConst = async (req, bpa_api_ua) => {
     }
 }
 
-
+// Const function to update the delegate rule details in SAP HANA Database 
 const updateDelegateRuleDetailsHDBConst = async (req, sSubstitutionRuleID, sDelegateIsEnabled, bpa_api_ua) => {
     // ------ PREPARE WRITE TO DB ------ 
     await cds.connect.to("delegateService");
@@ -93,7 +93,7 @@ const updateDelegateRuleDetailsHDBConst = async (req, sSubstitutionRuleID, sDele
             isEnabled: sDelegateIsEnabled,
             dateFrom: req.data.delegateDateFrom,
             dateTo: req.data.delegateDateTo,
-            deletedAt: false
+            deleted: false
         }
 
         console.log('SRV - updateDelegateRuleDetailsHDBConst - Active');
@@ -111,25 +111,26 @@ const updateDelegateRuleDetailsHDBConst = async (req, sSubstitutionRuleID, sDele
             return true;
         } else {
             console.log('SRV - updateDelegateRuleDetailsHDBConst - Error occured');  
-            deleteDelegateRuleDetailsConst(sSubstitutionRuleID, bpa_api_ua);
+            await deleteDelegateRuleDetailsConst(sSubstitutionRuleID, bpa_api_ua);
             console.log('SRV - Error - Cleaning up - Substitution rule deleted with standard API.');
             throw new Error('Error when updating delegates on HDB for user.') 
         }
 
     } catch (error) {
-        deleteDelegateRuleDetailsConst(sSubstitutionRuleID, bpa_api_ua);
+        await deleteDelegateRuleDetailsConst(sSubstitutionRuleID, bpa_api_ua);
         let sErrorMessageUpdateHDB = 'SRV - updateDelegateRuleDetailsHDBConst - Error - Updating HDB - ' + error.message;
         console.log(sErrorMessageUpdateHDB);
         return false;
     }
 }
 
-
-const deleteDelegateRuleDetailsConst = async (substitutionRuleId, bpa_api_ua) => {
+// Const function to delete/remove the BPA substitution rule details 
+//  - BPA substitution rules are equivalent to the Novo Nordisk Delegate 
+const deleteDelegateRuleDetailsConst = async (sSubstitutionRuleId, bpa_api_ua) => {
     try {
         console.log('SRV - deleteDelegateRuleDetailsConst - Initialized');
     
-        sPath = "/public/workflow/odata/v1/tcm/DeleteSubstitutionRule?SubstitutionRuleID='" + substitutionRuleId + "'";
+        sPath = "/public/workflow/odata/v1/tcm/DeleteSubstitutionRule?SubstitutionRuleID='" + sSubstitutionRuleId + "'";
         
         let oDetailsResponseDelete = null;
         oDetailsResponseDelete = await bpa_api_ua.send({
@@ -142,7 +143,7 @@ const deleteDelegateRuleDetailsConst = async (substitutionRuleId, bpa_api_ua) =>
             }
         });
 
-        let oDetailsResponseDeleteData = await oDetailsResponseDelete;
+        await deleteDelegateRuleDetailsHDBConst(sSubstitutionRuleId)
 
         console.log('SRV - deleteDelegateRuleDetailsConst - Removed substitution rule via standard API');
         return true;
@@ -154,12 +155,48 @@ const deleteDelegateRuleDetailsConst = async (substitutionRuleId, bpa_api_ua) =>
     }
 }
 
+// Const function to mark the delegate rule as deleted in SAP HANA Database 
+const deleteDelegateRuleDetailsHDBConst = async (sSubstitutionRuleID) => {
+    // ------ PREPARE WRITE TO DB ------ 
+    await cds.connect.to("delegateService");
+    const { delegateDetailsDB } = cds.entities('delegate.db'); 
+
+    try {
+        // ------ CONSTRUCT JSON ------ 
+        let wrappedJsonDB = {
+            id: sSubstitutionRuleID,
+            deleted: true,
+            deletedAt: moment().toISOString(),
+        }
+
+        console.log('SRV - deleteDelegateRuleDetailsHDBConst - Active');
+        
+        // ------ WRITE TO DB ------ 
+        let iResult = null
+        await cds.tx (async ()=>{       // THIS SOLVED THE "Transaction is already closed" problem
+            iResult = await UPSERT.into (delegateDetailsDB, [wrappedJsonDB])   
+        });
+        
+        console.log("     UPSERT delegateDetailsDB " + wrappedJsonDB + ") to Raw DB: ", iResult);
+    
+        if(iResult == 1) {
+            console.log('SRV - deleteDelegateRuleDetailsHDBConst - Finalized');
+            return true;
+        } else {
+            console.log('SRV - Error - Cleaning up - Substitution rule deleted with standard API.');
+            throw new Error('Error when updating delegates on HDB for user.') 
+        }
+
+    } catch (error) {
+        let sErrorMessageUpdateHDB = 'SRV - deleteDelegateRuleDetailsHDBConst - Error - Updating HDB - ' + error.message;
+        console.log(sErrorMessageUpdateHDB);
+        return false;
+    }
+}
 
 module.exports = cds.service.impl(async function() {
     console.log('SRV - Connecting');
     const bpa_api_ua = await cds.connect.to("BPA_API_Services_UserAccess");
-    const bpa_api = await cds.connect.to("BPA_API_Services");
-    const cpi_api = await cds.connect.to("CPI_API_Services");
     
     this.on('READ', 'delegateRuleDetailsList', async req => {
         //Service to fetch delegate list from SAP BTP inbox via the standard API
@@ -241,7 +278,7 @@ module.exports = cds.service.impl(async function() {
         console.log('SRV - updateDelegateRuleDetails - Initialized');
         
         try {
-            updateDelegateRuleDetailsConst(req, bpa_api_ua);
+            await updateDelegateRuleDetailsConst(req, bpa_api_ua);
             console.log('SRV - updateDelegateRuleDetailsConst - Successful');
             console.log('SRV - updateDelegateRuleDetails - Finalized');
             return true;
@@ -258,7 +295,7 @@ module.exports = cds.service.impl(async function() {
         console.log('SRV - deleteDelegateRuleDetails - Initialized', sSubstitutionRuleID);
         
         try {
-            deleteDelegateRuleDetailsConst(sSubstitutionRuleID, bpa_api_ua);
+            await deleteDelegateRuleDetailsConst(sSubstitutionRuleID, bpa_api_ua);
             console.log('SRV - deleteDelegateRuleDetailsConst - Successful');
             console.log('SRV - deleteDelegateRuleDetails - Finalized');
             return true;

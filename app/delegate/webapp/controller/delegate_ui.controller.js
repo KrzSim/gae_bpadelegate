@@ -2,27 +2,29 @@ sap.ui.define([
     "sap/ui/core/mvc/Controller",
     "sap/m/Dialog",
     "sap/m/Button",
-    "sap/m/Label",
     "sap/m/library",
     "sap/m/MessageToast",
     "sap/m/Text",
     "sap/m/TextArea",
-    "sap/ui/layout/HorizontalLayout",
-    "sap/ui/layout/VerticalLayout",
     "sap/ui/model/Filter",
     "sap/ui/model/FilterOperator",
     "sap/ui/model/json/JSONModel",
     "sap/m/FlexBox",
+    "./delegateUtils"
 ],
-function (Controller, Dialog, Button, Label, mobileLibrary, MessageToast, Text, TextArea, HorizontalLayout, VerticalLayout, Filter, FilterOperator, JSONModel, FlexBox) {
+function (Controller, Dialog, Button, mobileLibrary, MessageToast, Text, TextArea, Filter, FilterOperator, JSONModel, FlexBox, delegateUtils) {
     "use strict";
 
     var ButtonType = mobileLibrary.ButtonType;
     var DialogType = mobileLibrary.DialogType;
 
     return Controller.extend("delegate.controller.delegate_ui", {
+        delegateUtils: delegateUtils,
+        
         onInit: function () {
             console.log('onInit initialized');
+
+            this.dialogStatus = false;
 
             var oViewModel = new JSONModel({
                 isButtonDeleteEnabled: false,
@@ -32,8 +34,8 @@ function (Controller, Dialog, Button, Label, mobileLibrary, MessageToast, Text, 
 
             console.log('onInit finalized');
         },
-    
-        // Function to enable button if a row is selected on the list
+
+        // Function to enable "Delete delegate" button if a row is selected on the list
         onRowSelectionChange: function (oEvent) {
             var oTable = oEvent.getSource();
             var iSelectedCount = oTable.getSelectedIndices().length;
@@ -45,9 +47,9 @@ function (Controller, Dialog, Button, Label, mobileLibrary, MessageToast, Text, 
 
         onSubmitDeleteDelegate: function (oEvent) {
             console.log('onSubmitDeleteDelegate initialized');
-            if (!this.oConfirmDialog) {
+            if (!this.oConfirmDialogDelete) {
                 var oController = this;
-                this.oConfirmDialog = new Dialog({
+                this.oConfirmDialogDelete = new Dialog({
                     type: DialogType.Message,
                     title: "Confirm deletion",
                     contentWidth : "30%",
@@ -100,7 +102,7 @@ function (Controller, Dialog, Button, Label, mobileLibrary, MessageToast, Text, 
                     
                                         console.log("Update delegate tables by deleting rule - Execute action - Success - ", oResponseDelegateDelete);
                                         console.log("Update delegate tables by deleting rule - Finalized");
-                                        this.oConfirmDialog.close();
+                                        this.oConfirmDialogDelete.close();
                                         MessageToast.show("Delegate was successfully deleted.");
                                                         
                                     } catch (oErrorDelegateDelete) {
@@ -125,24 +127,24 @@ function (Controller, Dialog, Button, Label, mobileLibrary, MessageToast, Text, 
                     endButton: new Button({
                         text: "Cancel",
                         press: function () {
-                            this.oConfirmDialog.close();
+                            this.oConfirmDialogDelete.close();
                         }.bind(this)
                     })
                 });
 
                 // Set the model for the dialog content
-                this.oConfirmDialog.setModel(this.getView().getModel("ui"), "ui");
+                this.oConfirmDialogDelete.setModel(this.getView().getModel("ui"), "ui");
             }
         
-            this.oConfirmDialog.open();
+            this.oConfirmDialogDelete.open();
             console.log('onSubmitDeleteDelegate finalized');
         },
 
         onSubmitAddDelegate: function (oEvent) {
             console.log('onSubmitAddDelegate initialized');
-            if (!this.oConfirmDialog) {
+            if (!this.oConfirmDialogAdd) {
                 var oController = this;
-                this.oConfirmDialog = new Dialog({
+                this.oConfirmDialogAdd = new Dialog({
                     type: DialogType.Message,
                     title: "Provide initials of your delegate",
                     contentWidth : "30%",
@@ -324,9 +326,18 @@ function (Controller, Dialog, Button, Label, mobileLibrary, MessageToast, Text, 
                 
                                     console.log("Update Delegate tables - Execute action - Success - ", oResponseDelegateUpdate);
                                     console.log("Update Delegate tables - Finalized");
-                                    this.oConfirmDialog.close();
+                                    this.oConfirmDialogAdd.close();
+                                    
+                                    //Reset input after adding the delegate
+                                    sap.ui.getCore().byId("delegateInitials").setValue();
+                                    sap.ui.getCore().byId("delegateDateRange").setValue("");
+                                    sap.ui.getCore().byId("delegateType").removeSelections();
+
+                                    // Reset isDateRangeVisible to false
+                                    oController.getView().getModel("ui").setProperty("/isDateRangeVisible", false);
+
                                     MessageToast.show("Delegate was successfully added.");
-                                                    
+      
                                 } catch (oErrorDelegateUpdate) {
                                     console.error("Update Delegate tables - Error", oErrorDelegateUpdate);
                                 }
@@ -348,16 +359,16 @@ function (Controller, Dialog, Button, Label, mobileLibrary, MessageToast, Text, 
                     endButton: new Button({
                         text: "Cancel",
                         press: function () {
-                            this.oConfirmDialog.close();
+                            this.oConfirmDialogAdd.close();
                         }.bind(this)
                     })
                 });
 
                 // Set the model for the dialog content
-                this.oConfirmDialog.setModel(this.getView().getModel("ui"), "ui");
+                this.oConfirmDialogAdd.setModel(this.getView().getModel("ui"), "ui");
             }
         
-            this.oConfirmDialog.open();
+            this.oConfirmDialogAdd.open();
             console.log('onSubmitAddDelegate finalized');
         },
 
@@ -390,3 +401,4 @@ function (Controller, Dialog, Button, Label, mobileLibrary, MessageToast, Text, 
 
     });
 });
+

@@ -43,18 +43,6 @@
           "forwardAuthToken": true
         }
       },
-      "BPA_API_Services": {
-        "kind": "rest",
-        "credentials": {
-          "destination": "sap_process_automation_service"
-        }
-      },
-      "CPI_API_Services": {
-        "kind": "rest",
-        "credentials": {
-          "destination": "CPI"
-        }
-      },
       "[production]": {
         "db": "hana",
         "auth": "xsuaa"

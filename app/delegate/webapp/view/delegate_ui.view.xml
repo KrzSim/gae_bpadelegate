@@ -22,7 +22,6 @@
 						<Table id="_IDGenTable2" width="100%"
 							alternateRowColors="true"
 							selectionMode="MultiToggle"
-							filter="filterColumn"
 							rows="{/delegateRuleDetailsList}"
 							rowSelectionChange="onRowSelectionChange">
 							<extension>
@@ -47,7 +46,7 @@
 								</m:FlexBox>
 							</extension>
 							<columns>
-								<Column id="_IDGenColumn_SubstitutionRuleID" sortProperty="SubstitutionRuleID" filterProperty="SubstitutionRuleID" width="0">
+								<Column id="_IDGenColumn_SubstitutionRuleID" width="0">
 									<m:Label id="_IDGenLabel_SubstitutionRuleID" text="{i18n>SubstitutionRuleID}" labelFor="_IDGenText_SubstitutionRuleID"/>
 									<template>
 										<m:Text id="_IDGenText_SubstitutionRuleID" text="{SubstitutionRuleID}" wrapping="false" />
@@ -55,7 +54,7 @@
 								</Column>
 							</columns>
 							<columns>
-								<Column id="_IDGenColumn_SubstitutionUser" sortProperty="User" filterProperty="User" width="20%">
+								<Column id="_IDGenColumn_SubstitutionUser" width="25%">
 									<m:Label id="_IDGenLabel_SubstitutionUser" text="{i18n>SubstitutionUser}" labelFor="_IDGenText_SubstitutionUser"/>
 									<template>
 										<m:Text id="_IDGenText_SubstitutionUser" text="{User}" wrapping="false" />
@@ -63,7 +62,7 @@
 								</Column>
 							</columns>
 							<columns>
-								<Column id="_IDGenColumn_SubstitutionBeginDate" sortProperty="BeginDate" filterProperty="BeginDate" width="20%">
+								<Column id="_IDGenColumn_SubstitutionBeginDate" width="25%">
 									<m:Label id="_IDGenLabel_SubstitutionBeginDate" text="{i18n>SubstitutionBeginDate}" labelFor="_IDGenText_SubstitutionBeginDate"/>
 									<template>
 										<m:Text id="_IDGenText_SubstitutionBeginDate" text="{BeginDate}" wrapping="false" />
@@ -71,7 +70,7 @@
 								</Column>
 							</columns>
 							<columns>
-								<Column id="_IDGenColumn_SubstitutionEndDate" sortProperty="EndDate" filterProperty="EndDate" width="20%">
+								<Column id="_IDGenColumn_SubstitutionEndDate" width="25%">
 									<m:Label id="_IDGenLabel_SubstitutionEndDate" text="{i18n>SubstitutionEndDate}" labelFor="_IDGenText_SubstitutionEndDate"/>
 									<template>
 										<m:Text id="_IDGenText_SubstitutionEndDate" text="{EndDate}" wrapping="false" />
@@ -79,7 +78,15 @@
 								</Column>
 							</columns>
 							<columns>
-								<Column id="_IDGenColumn_SubstitutionIsEnabled" width="20%">
+								<Column id="_IDGenColumn_SubstitutionType" width="25%">
+									<m:Label id="_IDGenLabel_SubstitutionType" text="{i18n>SubstitutionType}" labelFor="_IDGenText_SubstitutionType"/>
+									<template>
+										<m:Text id="_IDGenText_SubstitutionType" text="{path: 'Mode', formatter: '.delegateUtils.formatSubstitutionMode'}" wrapping="false" />
+									</template>
+								</Column>
+							</columns>
+							<columns>
+								<Column id="_IDGenColumn_SubstitutionIsEnabled" width="0">
 									<m:Label id="_IDGenLabel_SubstitutionIsEnabled" text="{i18n>SubstitutionIsEnabled}" labelFor="_IDGenText_SubstitutionIsEnabled"/>
 									<template>
 										<m:Text id="_IDGenText_SubstitutionIsEnabled" text="{IsEnabled}" wrapping="false" />
@@ -87,7 +94,7 @@
 								</Column>
 							</columns>
 							<columns>
-								<Column id="_IDGenColumn_SubstitutionMode" width="20%">
+								<Column id="_IDGenColumn_SubstitutionMode" width="0">
 									<m:Label id="_IDGenLabel_SubstitutionMode" text="{i18n>SubstitutionMode}" labelFor="_IDGenText_SubstitutionMode"/>
 									<template>
 										<m:Text id="_IDGenText_SubstitutionMode" text="{Mode}" wrapping="false" />
