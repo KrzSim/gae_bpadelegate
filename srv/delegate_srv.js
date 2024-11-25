@@ -1,57 +1,202 @@
 const cds = require('@sap/cds');
 const moment = require('moment');
 
-const updateDelegateRuleDetailsConst = async (req) => {
-    console.log('SRV - updateDelegateRuleDetailsConst - Request Object - ', req.data);
-    
-    // ------ PREPARE WRITE TO DB ------ 
-    await cds.connect.to("delegateService");
-    const { delegateDetailsDB } = cds.entities('delegate.db'); 
+// Function to convert date string to SAP OData date format
+function convertToODataDate(dateString) {
+    // Parse the date string into a Date object
+    var date = new Date(dateString);
+
+    // Get the time in milliseconds since the Unix epoch
+    var milliseconds = date.getTime();
+
+    // Format it as the required OData date string
+    var oDataDateString = "/Date(" + milliseconds + ")/";
+
+    return oDataDateString;
+}
+
+
+// Const function to update the BPA substitution rule details 
+//  - BPA substitution rules are equivalent to the Novo Nordisk Delegate 
+const updateDelegateRuleDetailsConst = async (req, bpa_api_ua) => {
     console.log('SRV - updateDelegateRuleDetailsConst - Initialized');
     
     let sDelegateIsEnabled = null;
     if( req.data.delegateType === 'TAKE_OVER') { 
-        sDelegateIsEnabled = true;
-    } else if( req.data.delegateType === 'RECEIVE_TASKS') {
         sDelegateIsEnabled = false;
+    } else if( req.data.delegateType === 'RECEIVE_TASKS') {
+        sDelegateIsEnabled = true;
     }
 
-    // ------ CONSTRUCT JSON ------ 
-    let wrappedJson = {
-        id: cds.utils.uuid(),
-        userId: req.user.id,
-        delegateUserId: req.data.delegateUserId,
-        delegateEmail: req.data.delegateUserId + "@novonordisk.com",
-        createdAt: moment().toISOString(),
-        mode: req.data.delegateType,
-        isEnabled: sDelegateIsEnabled,
-        dateFrom: req.data.delegateDateFrom,
-        dateTo: req.data.delegateDateTo
+    //Prepare updating the standard substitution solution on the BTP inbox
+    let sPath = "/public/workflow/odata/v1/tcm/SubstitutionRuleCollection";
+
+    let wrappedJsonBpaApi = {
+        User: req.data.delegateUserId,
+        BeginDate: convertToODataDate(req.data.delegateDateFrom),
+        EndDate: convertToODataDate(req.data.delegateDateTo),
+        Mode: req.data.delegateType,
+        IsEnabled: sDelegateIsEnabled
     }
 
-    console.log('SRV - updateDelegateRuleDetailsConst - Active - ', wrappedJson);
-    
-    // ------ WRITE TO DB ------ 
-    let result = null
-    await cds.tx (async ()=>{       // THIS SOLVED THE "Transaction is already closed" problem
-        result = await UPSERT.into (delegateDetailsDB, [wrappedJson])   
-    });
-    
-    console.log("     UPSERT delegateDetailsDB " + wrappedJson + ") to Raw DB: ", result);
- 
-    if(result == 1) {
+    let sBody = JSON.stringify(wrappedJsonBpaApi, null, 2)
+    let oDetailsResponseCreate = null; 
+
+    try {
+        oDetailsResponseCreate = await bpa_api_ua.send({
+            method: "POST",
+            path: sPath,
+            headers: {
+                "DataServiceVersion": "2.0",
+                "Accept": "application/json",
+                "Content-Type": "application/json"
+            },
+            data: sBody
+        });
+
+        let oDetailsResponseCreateData = await oDetailsResponseCreate;
+        let sSubstitutionRuleID = oDetailsResponseCreateData.SubstitutionRuleID;
         console.log('SRV - updateDelegateRuleDetailsConst - Successful');
-    } else {
-        console.log('SRV - updateDelegateRuleDetailsConst - Error occured');  
-        throw new Error('Error when updating delegates on user.') 
+
+        if(sSubstitutionRuleID) {
+            try {
+                updateDelegateRuleDetailsHDBConst(req, sSubstitutionRuleID, sDelegateIsEnabled, bpa_api_ua)
+            } catch (error) {
+                var sErrorMessageUpdateHDB = 'SRV - Error - Updating HDB - ' + error.message;
+                console.log(sErrorMessageUpdateHDB)
+                return false;
+            }
+        }
+
+    } catch (error) {
+        var sErrorMessageUpdate = 'SRV - Error - Updating SAP Cloud inbox substitution via standard API - ' + error.message;
+        console.log(sErrorMessageUpdate);
+        return false;
+    }
+}
+
+// Const function to update the delegate rule details in SAP HANA Database 
+const updateDelegateRuleDetailsHDBConst = async (req, sSubstitutionRuleID, sDelegateIsEnabled, bpa_api_ua) => {
+    // ------ PREPARE WRITE TO DB ------ 
+    await cds.connect.to("delegateService");
+    const { delegateDetailsDB } = cds.entities('delegate.db'); 
+
+    try {
+        // ------ CONSTRUCT JSON ------ 
+        let wrappedJsonDB = {
+            id: sSubstitutionRuleID,
+            userId: req.user.id,
+            delegateUserId: req.data.delegateUserId,
+            delegateEmail: req.data.delegateUserId + "@novonordisk.com",
+            createdAt: moment().toISOString(),
+            mode: req.data.delegateType,
+            isEnabled: sDelegateIsEnabled,
+            dateFrom: req.data.delegateDateFrom,
+            dateTo: req.data.delegateDateTo,
+            deleted: false
+        }
+
+        console.log('SRV - updateDelegateRuleDetailsHDBConst - Active');
+        
+        // ------ WRITE TO DB ------ 
+        let iResult = null
+        await cds.tx (async ()=>{       // THIS SOLVED THE "Transaction is already closed" problem
+            iResult = await UPSERT.into (delegateDetailsDB, [wrappedJsonDB])   
+        });
+        
+        console.log("     UPSERT delegateDetailsDB " + wrappedJsonDB + ") to Raw DB: ", iResult);
+    
+        if(iResult == 1) {
+            console.log('SRV - updateDelegateRuleDetailsHDBConst - Finalized');
+            return true;
+        } else {
+            console.log('SRV - updateDelegateRuleDetailsHDBConst - Error occured');  
+            await deleteDelegateRuleDetailsConst(sSubstitutionRuleID, bpa_api_ua);
+            console.log('SRV - Error - Cleaning up - Substitution rule deleted with standard API.');
+            throw new Error('Error when updating delegates on HDB for user.') 
+        }
+
+    } catch (error) {
+        await deleteDelegateRuleDetailsConst(sSubstitutionRuleID, bpa_api_ua);
+        let sErrorMessageUpdateHDB = 'SRV - updateDelegateRuleDetailsHDBConst - Error - Updating HDB - ' + error.message;
+        console.log(sErrorMessageUpdateHDB);
+        return false;
+    }
+}
+
+// Const function to delete/remove the BPA substitution rule details 
+//  - BPA substitution rules are equivalent to the Novo Nordisk Delegate 
+const deleteDelegateRuleDetailsConst = async (sSubstitutionRuleId, bpa_api_ua) => {
+    try {
+        console.log('SRV - deleteDelegateRuleDetailsConst - Initialized');
+    
+        sPath = "/public/workflow/odata/v1/tcm/DeleteSubstitutionRule?SubstitutionRuleID='" + sSubstitutionRuleId + "'";
+        
+        let oDetailsResponseDelete = null;
+        oDetailsResponseDelete = await bpa_api_ua.send({
+            method: "POST",
+            path: sPath,
+            headers: {
+                "DataServiceVersion": "2.0",
+                "Accept": "application/json",
+                "Content-Type": "application/json"
+            }
+        });
+
+        await deleteDelegateRuleDetailsHDBConst(sSubstitutionRuleId)
+
+        console.log('SRV - deleteDelegateRuleDetailsConst - Removed substitution rule via standard API');
+        return true;
+
+    } catch (error) {
+        var sErrorMessage = 'SRV - Error - Deleting substitution via standard API - ' + error.message;
+        console.log(sErrorMessage);
+        return false;
+    }
+}
+
+// Const function to mark the delegate rule as deleted in SAP HANA Database 
+const deleteDelegateRuleDetailsHDBConst = async (sSubstitutionRuleID) => {
+    // ------ PREPARE WRITE TO DB ------ 
+    await cds.connect.to("delegateService");
+    const { delegateDetailsDB } = cds.entities('delegate.db'); 
+
+    try {
+        // ------ CONSTRUCT JSON ------ 
+        let wrappedJsonDB = {
+            id: sSubstitutionRuleID,
+            deleted: true,
+            deletedAt: moment().toISOString(),
+        }
+
+        console.log('SRV - deleteDelegateRuleDetailsHDBConst - Active');
+        
+        // ------ WRITE TO DB ------ 
+        let iResult = null
+        await cds.tx (async ()=>{       // THIS SOLVED THE "Transaction is already closed" problem
+            iResult = await UPSERT.into (delegateDetailsDB, [wrappedJsonDB])   
+        });
+        
+        console.log("     UPSERT delegateDetailsDB " + wrappedJsonDB + ") to Raw DB: ", iResult);
+    
+        if(iResult == 1) {
+            console.log('SRV - deleteDelegateRuleDetailsHDBConst - Finalized');
+            return true;
+        } else {
+            console.log('SRV - Error - Cleaning up - Substitution rule deleted with standard API.');
+            throw new Error('Error when updating delegates on HDB for user.') 
+        }
+
+    } catch (error) {
+        let sErrorMessageUpdateHDB = 'SRV - deleteDelegateRuleDetailsHDBConst - Error - Updating HDB - ' + error.message;
+        console.log(sErrorMessageUpdateHDB);
+        return false;
     }
 }
 
 module.exports = cds.service.impl(async function() {
     console.log('SRV - Connecting');
     const bpa_api_ua = await cds.connect.to("BPA_API_Services_UserAccess");
-    const bpa_api = await cds.connect.to("BPA_API_Services");
-    const cpi_api = await cds.connect.to("CPI_API_Services");
     
     this.on('READ', 'delegateRuleDetailsList', async req => {
         //Service to fetch delegate list from SAP BTP inbox via the standard API
@@ -79,7 +224,7 @@ module.exports = cds.service.impl(async function() {
                     
         } catch (error) {
             var sErrorMessage = 'FAILED! - ' + error;
-            console.error(sErrorMessage);
+            console.log(sErrorMessage);
         }
 
         // Check if response contains data directly
@@ -133,7 +278,7 @@ module.exports = cds.service.impl(async function() {
         console.log('SRV - updateDelegateRuleDetails - Initialized');
         
         try {
-            updateDelegateRuleDetailsConst(req, bpa_api);
+            await updateDelegateRuleDetailsConst(req, bpa_api_ua);
             console.log('SRV - updateDelegateRuleDetailsConst - Successful');
             console.log('SRV - updateDelegateRuleDetails - Finalized');
             return true;
@@ -144,4 +289,20 @@ module.exports = cds.service.impl(async function() {
 
     });
 
+    this.on('deleteDelegateRuleDetails', async (req) => {
+        //Service to remove delegate details on SAP BTP inbox via the standard API
+        let sSubstitutionRuleID = req.data.substitutionRuleID;
+        console.log('SRV - deleteDelegateRuleDetails - Initialized', sSubstitutionRuleID);
+        
+        try {
+            await deleteDelegateRuleDetailsConst(sSubstitutionRuleID, bpa_api_ua);
+            console.log('SRV - deleteDelegateRuleDetailsConst - Successful');
+            console.log('SRV - deleteDelegateRuleDetails - Finalized');
+            return true;
+        } catch (oError) {
+            console.log('SRV - deleteDelegateRuleDetails - Error occured when deleting delegate details.');
+            return false;
+        }
+
+    });   
 });
