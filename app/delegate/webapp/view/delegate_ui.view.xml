@@ -73,7 +73,7 @@
 								<Column id="_IDGenColumn_SubstitutionEndDate" width="25%">
 									<m:Label id="_IDGenLabel_SubstitutionEndDate" text="{i18n>SubstitutionEndDate}" labelFor="_IDGenText_SubstitutionEndDate"/>
 									<template>
-										<m:Text id="_IDGenText_SubstitutionEndDate" text="{EndDate}" wrapping="false" />
+										<m:Text id="_IDGenText_SubstitutionEndDate" text="{path: 'EndDate', formatter: '.delegateUtils.formatSubstitutionEndDate'}" wrapping="false" />
 									</template>
 								</Column>
 							</columns>

@@ -24,7 +24,19 @@
           "odataVersion": "4.0"
         }
       }
-    }
+    },
+    "crossNavigation": {
+      "inbounds": {
+          "intent1": {
+              "signature": {
+                  "parameters": {},
+                  "additionalParameters": "allowed"
+              },
+              "semanticObject": "UpdateDelegates",
+              "action": "modify"
+            }
+          }
+      }
   },
   "sap.ui": {
     "technology": "UI5",

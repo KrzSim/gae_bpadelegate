@@ -28,7 +28,7 @@ function (Controller, Dialog, Button, mobileLibrary, MessageToast, Text, TextAre
 
             var oViewModel = new JSONModel({
                 isButtonDeleteEnabled: false,
-                isDateRangeVisible: false
+                isDateRangeVisible: true
             });
             this.getView().setModel(oViewModel, "ui");
 
@@ -173,6 +173,8 @@ function (Controller, Dialog, Button, mobileLibrary, MessageToast, Text, TextAre
                                         })
                                     ]
                                 }),
+/*
+//This is for a date range. To be deleted!
                                 new FlexBox({
                                     direction: "Row",
                                     width: "100%",
@@ -221,6 +223,7 @@ function (Controller, Dialog, Button, mobileLibrary, MessageToast, Text, TextAre
                                         })
                                     ]
                                 }),
+*/
                                 new FlexBox({
                                     direction: "Row",
                                     width: "100%",
@@ -231,10 +234,15 @@ function (Controller, Dialog, Button, mobileLibrary, MessageToast, Text, TextAre
                                             width: "100%",
                                             items: [
                                                 new Text({ text: "Provide start- and end-date of delegate rule:" }),
-                                                new sap.m.DateRangeSelection("delegateDateRange", {
-                                                    delimiter: "-",
+                                                new sap.m.DatePicker("delegateStartDate", {
                                                     displayFormat: "yyyy/MM/dd",
-                                                    valueFormat: "yyyyMMdd"
+                                                    valueFormat: "yyyy/MM/dd",
+                                                    placeholder: "Start Date"
+                                                }),
+                                                new sap.m.DatePicker("delegateEndDate", {
+                                                    displayFormat: "yyyy/MM/dd",
+                                                    valueFormat: "yyyy/MM/dd",
+                                                    placeholder: "End Date (Optional)"
                                                 })
                                             ]
                                         })
@@ -255,44 +263,50 @@ function (Controller, Dialog, Button, mobileLibrary, MessageToast, Text, TextAre
 
                             // Fetch the values of the input controls
                             let sDelegateInitials = sap.ui.getCore().byId("delegateInitials").getValue();
-                            let sDelegateType = sap.ui.getCore().byId("delegateType").getSelectedItem().getCustomData()[0].getValue();
-                            let sDelegateDateRange = sap.ui.getCore().byId("delegateDateRange").getValue();
+                            let sDelegateType = 'RECEIVE_TASKS' //sap.ui.getCore().byId("delegateType").getSelectedItem().getCustomData()[0].getValue();
+                            //let sDelegateDateRange = sap.ui.getCore().byId("delegateDateRange").getValue();
 
-                            let aDateRange = null;
+                            let sDelegateStartDate = sap.ui.getCore().byId("delegateStartDate").getValue();
+                            let sDelegateEndDate = sap.ui.getCore().byId("delegateEndDate").getValue();
+                            
                             let dDelegateDateFrom = null;
                             let dDelegateDateTo = null;
-
+                            
                             function parseDate(dateString) {
                                 const [year, month, day] = dateString.split('/').map(Number);
                                 return new Date(year, month - 1, day);
                             }
+                            
+                            var dDateToday = new Date();
+                            dDateToday.setHours(0, 0, 0, 0);
 
-                            // Split the date range into from and to dates
-                            if(sDelegateType === 'RECEIVE_TASKS') {
-                                aDateRange = sDelegateDateRange.split(" - ");
-                                dDelegateDateFrom = parseDate(aDateRange[0]);
-                                dDelegateDateFrom.setHours(0, 0, 0, 0); 
-                                dDelegateDateTo = parseDate(aDateRange[1]);
-                                dDelegateDateTo.setHours(23, 59, 59, 999);
-                                
-                                // Check if dDelegateDateFrom is before today's date
-                                var dDateToday = new Date();
-                                dDateToday.setHours(0, 0, 0, 0);
+                            if(sDelegateStartDate) { 
+                                dDelegateDateFrom = parseDate(sDelegateStartDate);
+                                dDelegateDateFrom.setHours(0, 0, 0, 0);
                                 if (dDelegateDateFrom < dDateToday) {
                                     dDelegateDateFrom = dDateToday;
                                 }
-
                             } else {
-                                dDelegateDateFrom = new Date(); 
-                                dDelegateDateFrom.setHours(0, 0, 0, 0); 
+                                dDelegateDateFrom = dDateToday;
+                            } 
+                            
+                            if (sDelegateEndDate) {
+                                dDelegateDateTo = parseDate(sDelegateEndDate);
+                                dDelegateDateTo.setHours(23, 59, 59, 999);
+                            } else {
+                                // If end date is not provided, set it to January 1st of the next year plus 100 years
+                                let nextYear = new Date().getFullYear() + 1;
+                                dDelegateDateTo = new Date(nextYear, 0, 1); // January 1st of next year
+                                dDelegateDateTo.setFullYear(dDelegateDateTo.getFullYear() + 100); // Add 100 years
+                                dDelegateDateTo.setHours(23, 59, 59, 999);
                             }
-
+                            
                             // Convert dates to ISO strings (or any other required format)
                             let sDelegateDateFromISO = dDelegateDateFrom.toISOString();
                             let sDelegateDateToISO = dDelegateDateTo ? dDelegateDateTo.toISOString() : null;
-
-                            console.log("Button press - sDelegateDateRange ", sDelegateDateRange);
-                            console.log("Button press - aDateRange ", aDateRange);
+                            
+                            console.log("Button press - sDelegateStartDate ", sDelegateStartDate);
+                            console.log("Button press - sDelegateEndDate ", sDelegateEndDate);
                             console.log("Button press - dDelegateDateFrom ", sDelegateDateFromISO);
                             console.log("Button press - dDelegateDateTo ", sDelegateDateToISO);
 
@@ -330,13 +344,15 @@ function (Controller, Dialog, Button, mobileLibrary, MessageToast, Text, TextAre
                                     
                                     //Reset input after adding the delegate
                                     sap.ui.getCore().byId("delegateInitials").setValue();
-                                    sap.ui.getCore().byId("delegateDateRange").setValue("");
-                                    sap.ui.getCore().byId("delegateType").removeSelections();
+                                    sap.ui.getCore().byId("delegateStartDate").setValue("");
+                                    sap.ui.getCore().byId("delegateEndDate").setValue("");
+                                    //sap.ui.getCore().byId("delegateDateRange").setValue("");
+                                    //sap.ui.getCore().byId("delegateType").removeSelections();
 
                                     // Reset isDateRangeVisible to false
-                                    oController.getView().getModel("ui").setProperty("/isDateRangeVisible", false);
+                                    //oController.getView().getModel("ui").setProperty("/isDateRangeVisible", false);
 
-                                    MessageToast.show("Delegate was successfully added.");
+                                    MessageToast.show("New delegate was successfully added.");
       
                                 } catch (oErrorDelegateUpdate) {
                                     console.error("Update Delegate tables - Error", oErrorDelegateUpdate);
@@ -370,8 +386,9 @@ function (Controller, Dialog, Button, mobileLibrary, MessageToast, Text, TextAre
         
             this.oConfirmDialogAdd.open();
             console.log('onSubmitAddDelegate finalized');
-        },
-
+        }
+/*
+To be removed if UNPLANNED is not needed
         onRowPressDelegateType: function (oEvent) {
             var oItem = oEvent.getSource();
             var oTable = oItem.getParent();
@@ -398,6 +415,7 @@ function (Controller, Dialog, Button, mobileLibrary, MessageToast, Text, TextAre
                 sap.ui.getCore().byId("delegateDateRange").setValue("");
             }
         }
+            */
 
     });
 });
