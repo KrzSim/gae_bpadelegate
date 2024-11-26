@@ -173,57 +173,6 @@ function (Controller, Dialog, Button, mobileLibrary, MessageToast, Text, TextAre
                                         })
                                     ]
                                 }),
-/*
-//This is for a date range. To be deleted!
-                                new FlexBox({
-                                    direction: "Row",
-                                    width: "100%",
-                                    items: [
-                                        new FlexBox({
-                                            direction: "Column",
-                                            width: "100%",
-                                            items: [
-                                                new Text({ text: "Delegate type:" }),
-                                                new sap.m.Table("delegateType", {
-                                                    mode: "SingleSelectLeft",
-                                                    columns: [
-                                                        new sap.m.Column() // Define a column without header
-                                                    ],
-                                                    items: [
-                                                        new sap.m.ColumnListItem({
-                                                            cells: [
-                                                                new sap.m.Text({ text: "Unplanned" })
-                                                            ],
-                                                            customData: [
-                                                                new sap.ui.core.CustomData({
-                                                                    key: "value",
-                                                                    value: "TAKE_OVER"
-                                                                })
-                                                            ],
-                                                            type: "Active", // Make the entire row clickable
-                                                            press: this.onRowPressDelegateType.bind(this)
-                                                        }),
-                                                        new sap.m.ColumnListItem({
-                                                            cells: [
-                                                                new sap.m.Text({ text: "Planned" })
-                                                            ],
-                                                            customData: [
-                                                                new sap.ui.core.CustomData({
-                                                                    key: "value",
-                                                                    value: "RECEIVE_TASKS"
-                                                                })
-                                                            ],
-                                                            type: "Active", // Make the entire row clickable
-                                                            press: this.onRowPressDelegateType.bind(this)
-                                                        })
-                                                    ],
-                                                    selectionChange: this.onSelectionChangeDelegateType.bind(this)
-                                                })
-                                            ]
-                                        })
-                                    ]
-                                }),
-*/
                                 new FlexBox({
                                     direction: "Row",
                                     width: "100%",
@@ -387,36 +336,6 @@ function (Controller, Dialog, Button, mobileLibrary, MessageToast, Text, TextAre
             this.oConfirmDialogAdd.open();
             console.log('onSubmitAddDelegate finalized');
         }
-/*
-To be removed if UNPLANNED is not needed
-        onRowPressDelegateType: function (oEvent) {
-            var oItem = oEvent.getSource();
-            var oTable = oItem.getParent();
-            oTable.setSelectedItem(oItem);
-
-            var selectedValue = oItem.getCustomData()[0].getValue();
-            var isVisible = selectedValue === "RECEIVE_TASKS";
-            this.getView().getModel("ui").setProperty("/isDateRangeVisible", isVisible);
-
-            // Reset date range if delegate type is "TAKE_OVER"
-            if (selectedValue === "TAKE_OVER") {
-                sap.ui.getCore().byId("delegateDateRange").setValue("");
-            }
-        },
-
-        onSelectionChangeDelegateType: function (oEvent) {
-            var selectedItem = oEvent.getParameter("listItem");
-            var selectedValue = selectedItem.getCustomData()[0].getValue();
-            var isVisible = selectedValue === "RECEIVE_TASKS";
-            this.getView().getModel("ui").setProperty("/isDateRangeVisible", isVisible);
-
-            // Reset date range if delegate type is "TAKE_OVER"
-            if (selectedValue === "TAKE_OVER") {
-                sap.ui.getCore().byId("delegateDateRange").setValue("");
-            }
-        }
-            */
-
     });
 });
 
