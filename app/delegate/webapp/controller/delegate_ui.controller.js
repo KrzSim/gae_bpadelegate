@@ -160,14 +160,18 @@ function (Controller, Dialog, Button, mobileLibrary, MessageToast, Text, TextAre
                                             direction: "Column",
                                             width: "100%",
                                             items: [
-                                                new Text({ text: "Delegate initials:" }),
+                                                new Text({ text: "Delegate initials (Application converts your input to uppercase):" }),
                                                 new TextArea("delegateInitials", {
                                                     width: "100%",
                                                     placeholder: "Initials",
                                                     rows: 1,
                                                     maxLength: 10,
                                                     showExceededText: true,
-                                                    required: true
+                                                    required: true,
+                                                    liveChange: function(oEvent) {
+                                                        var sValue = oEvent.getParameter("value");
+                                                        oEvent.getSource().setValue(sValue.toUpperCase());
+                                                    }
                                                 })
                                             ]
                                         })
@@ -211,7 +215,7 @@ function (Controller, Dialog, Button, mobileLibrary, MessageToast, Text, TextAre
                             let oTable = oController.byId("_IDGenTable2");
 
                             // Fetch the values of the input controls
-                            let sDelegateInitials = sap.ui.getCore().byId("delegateInitials").getValue();
+                            let sDelegateInitials = sap.ui.getCore().byId("delegateInitials").getValue().toUpperCase().trim();
                             let sDelegateType = 'RECEIVE_TASKS' //sap.ui.getCore().byId("delegateType").getSelectedItem().getCustomData()[0].getValue();
                             //let sDelegateDateRange = sap.ui.getCore().byId("delegateDateRange").getValue();
 
@@ -292,7 +296,7 @@ function (Controller, Dialog, Button, mobileLibrary, MessageToast, Text, TextAre
                                     this.oConfirmDialogAdd.close();
                                     
                                     //Reset input after adding the delegate
-                                    sap.ui.getCore().byId("delegateInitials").setValue();
+                                    sap.ui.getCore().byId("delegateInitials").setValue("");
                                     sap.ui.getCore().byId("delegateStartDate").setValue("");
                                     sap.ui.getCore().byId("delegateEndDate").setValue("");
                                     //sap.ui.getCore().byId("delegateDateRange").setValue("");
