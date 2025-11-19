@@ -160,7 +160,7 @@ function (Controller, Dialog, Button, mobileLibrary, MessageToast, Text, TextAre
                                             direction: "Column",
                                             width: "100%",
                                             items: [
-                                                new Text({ text: "Delegate initials (Application converts your input to uppercase):" }),
+                                                new Text({ text: "Delegate initials (Uppercase is applied automatically):" }),
                                                 new TextArea("delegateInitials", {
                                                     width: "100%",
                                                     placeholder: "Initials",
@@ -216,8 +216,7 @@ function (Controller, Dialog, Button, mobileLibrary, MessageToast, Text, TextAre
 
                             // Fetch the values of the input controls
                             let sDelegateInitials = sap.ui.getCore().byId("delegateInitials").getValue().toUpperCase().trim();
-                            let sDelegateType = 'RECEIVE_TASKS' //sap.ui.getCore().byId("delegateType").getSelectedItem().getCustomData()[0].getValue();
-                            //let sDelegateDateRange = sap.ui.getCore().byId("delegateDateRange").getValue();
+                            let sDelegateType = 'RECEIVE_TASKS'
 
                             let sDelegateStartDate = sap.ui.getCore().byId("delegateStartDate").getValue();
                             let sDelegateEndDate = sap.ui.getCore().byId("delegateEndDate").getValue();
