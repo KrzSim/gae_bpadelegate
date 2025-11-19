@@ -42,28 +42,28 @@ stages:
         PathtoPublish: '$(Build.ArtifactStagingDirectory)'
         ArtifactName: 'drop'
         publishLocation: 'Container'
-- stage: Deploy
-  displayName: Deploy 
-  dependsOn:
-    - Build
-  jobs:
-    - job: deploy
-      pool:
-        vmImage: "ubuntu-latest"
-      container: cfcli
-      steps:            
+#- stage: Deploy
+#  displayName: Deploy 
+#  dependsOn:
+#    - Build
+#  jobs:
+#    - job: deploy
+#      pool:
+#        vmImage: "ubuntu-latest"
+#      container: cfcli
+#      steps:            
 #        - checkout: none
-        - download: current
-          artifact: drop
-          displayName: Download artifact 
-        - bash: |
-            echo CLOUD FOUNDRY processing
-            echo ls -al $(Pipeline.Workspace)/drop
-            ls -al $(Pipeline.Workspace)/drop
-            echo cf login -u "$(CF-USER)" -p "$(CF-PASSWORD)" -a "$(CF-API)" -o "$(CF-ORG)" -s "$(CF-SPACE)" 
-            cf login -u "$(CF-USER)" -p "$(CF-PASSWORD)" -a "$(CF-API)" -o "$(CF-ORG)" -s "$(CF-SPACE)"
-            echo cf deploy $(Pipeline.Workspace)/drop/*.mtar -f 
-            cf deploy $(Pipeline.Workspace)/drop/*.mtar -f
-          displayName: Deploy MTAR
-
+#        - download: current
+#          artifact: drop
+#          displayName: Download artifact 
+#        - bash: |
+#            echo CLOUD FOUNDRY processing
+#            echo ls -al $(Pipeline.Workspace)/drop
+#            ls -al $(Pipeline.Workspace)/drop
+#            echo cf login -u "$(CF-USER)" -p "$(CF-PASSWORD)" -a "$(CF-API)" -o "$(CF-ORG)" -s "$(CF-SPACE)" 
+#            cf login -u "$(CF-USER)" -p "$(CF-PASSWORD)" -a "$(CF-API)" -o "$(CF-ORG)" -s "$(CF-SPACE)"
+#            echo cf deploy $(Pipeline.Workspace)/drop/*.mtar -f 
+#            cf deploy $(Pipeline.Workspace)/drop/*.mtar -f
+#          displayName: Deploy MTAR
+#
 #            cf login --origin "$(CF-ORIGIN)" -u "$(CF-USER)" -p "$(CF-PASSWORD)" -a "$(CF-API)" -o "$(CF-ORG)" -s "$(CF-SPACE)"
