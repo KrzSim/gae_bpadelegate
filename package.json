@@ -6,19 +6,19 @@
   "license": "UNLICENSED",
   "private": true,
   "dependencies": {
+    "@cap-js/hana": "^1",
     "@sap-cloud-sdk/http-client": "^3.14.0",
     "@sap-cloud-sdk/resilience": "^3.14.0",
-    "@sap/cds": "^8",
+    "@sap/cds": "^9.9.1",
     "@sap/cds-hana": "^2",
+    "@sap/xssec": "^4",
     "express": "^4",
-    "moment": "^2.30.1",
-    "@cap-js/hana": "^1",
-    "@sap/xssec": "^4"
+    "moment": "^2.30.1"
   },
   "devDependencies": {
-    "@cap-js/cds-types": "^0.6",
+    "@cap-js/cds-types": "^0.18.0",
     "@cap-js/sqlite": "^1",
-    "@sap/cds-dk": "^8",
+    "@sap/cds-dk": "^9.9.2",
     "@sap/ux-specification": "^1.124.0",
     "cfenv": "^1.2.4",
     "rimraf": "^5.0.5"
