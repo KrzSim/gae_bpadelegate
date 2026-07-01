@@ -9,7 +9,6 @@
   ],
   "main": "webapp/index.html",
   "devDependencies": {
-    "@sap/ui5-builder-webide-extension": "1.1.10",
     "@sap/ux-ui5-tooling": "1.26.0",
     "@ui5/cli": "4.0.57",
     "mbt": "^1.2.27",
